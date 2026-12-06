@@ -170,6 +170,25 @@ files = [
 pycparser = {version = "*", markers = "implementation_name != \"PyPy\""}
 
 [[package]]
+name = "clerk-backend-api"
+version = "7.2.0"
+description = "Python Client SDK for clerk.dev"
+optional = false
+python-versions = ">=3.10"
+groups = ["main"]
+files = [
+    {file = "clerk_backend_api-7.2.0-py3-none-any.whl", hash = "sha256:e09c25ee5f44a75d60d6b7d751b865ba8d656c6c697f3651d8fbda1549679ff7"},
+    {file = "clerk_backend_api-7.2.0.tar.gz", hash = "sha256:fca3eb128df3d3a20c7d042d19985a1f36b0384a8379e05a1ac185b4a0c02afb"},
+]
+
+[package.dependencies]
+cryptography = ">=50.0.0,<51.0.0"
+httpcore = ">=1.0.9"
+httpx = ">=0.28.1"
+pydantic = ">=2.11.2"
+pyjwt = ">=2.9.0,<3.0.0"
+
+[[package]]
 name = "click"
 version = "8.5.0"
 description = "Composable command line interface toolkit"
@@ -1384,4 +1403,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "0ea863f1e1c6ca338733e60baaf8a5d3a03b46f8747290e10ca6d1745ac39de3"
+content-hash = "cc5f648e29d7f9efa8aa97b2fd166b32c36be988dcf0d1b0e16d0cdbd34f1a69"
