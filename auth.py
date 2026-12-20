@@ -6,7 +6,7 @@ from clerk_backend_api import AuthenticateRequestOptions,Clerk
 clerk_client=Clerk(bearer_auth=os.getenv("CLERK_SECRET_KEY"))
 ALLOWED_ORIGINS=os.getenv("ALLOWED_ORIGINS","https://localhost:3000").split(",")
 
-async def get_curr_user(request:Request)->str:
+async def get_curr_user(request:Request)->str: 
     try:
         request_state=clerk_client.authenticate_request(
             request,

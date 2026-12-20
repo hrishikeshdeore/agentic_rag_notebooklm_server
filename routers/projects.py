@@ -2,14 +2,15 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from database import supabase
-from auth import get_current_user
+from auth import get_curr_user
 
 router = APIRouter(
     tags=["projects"]
 )
 
 @router.get("/api/projects") 
-def get_projects(clerk_id: str = Depends(get_current_user)): 
+def get_projects(clerk_id: str = Depends(get_curr_user)): ### WE DO NOT directly pass clerk_id, as it would create security vulnarability
+
     """
     Retrieve all projects for the authenticated user
     """
@@ -25,4 +26,76 @@ def get_projects(clerk_id: str = Depends(get_current_user)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get projects: {str(e)}")
 
+# Pydantic model for request validation
+class ProjectCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+
+@router.post("/api/projects")
+def create_project(project: ProjectCreate, clerk_id:str=Depends(get_curr_user)):
+    try:
+        project_results=supabase.table("projects").insert({
+            "name":project.name,
+            "description":project.description,
+            "clerk_id":clerk_id
+        }).execute()
+
+        if not project_results.data:
+            raise HTTPException(status_code=500, detail="Failed to create project")
+        
+        created_project=project_results.data[0]
+        project_id=created_project["id"]
+
+        #default settings for project
+        # as the settings for each projects needed to be created at the same time when the project is created, so we use default settigns to go in the sql table
+
+        setting_results=supabase.table("project_settings").insert({
+            "project_id":project_id,
+            "embedding_model":"text-embedding-3-large",
+            "rag_strategy":"basic",
+            "agent_type":"agentic",
+            "chunks_per_search":10,
+            "final_context_size":5,
+            "similarity_threshold":0.6,
+            "number_of_queries":5,
+            "reranking_enabled":True,
+            "reranking_model":"rerank-english-v3.0",
+            "vector_weight":0.7,
+            "keyword_weight":0.3,
+        }).execute()
+
+        if not setting_results.data:  # this means the data was not created in the sql db so we need to delete the created project so that we can again create the projet successfully along with its settings data as well
+            supabase.table("projects").delete().eq("id",project_id).execute() #deleting the project if the setting was not created
+            raise HTTPException(status_code=500, detail="Failed to create project")
+
+        return {
+            "success":True,
+            "message":"Project created successfully",
+            "data":created_project
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to create project: {str(e)}")
+        
+
+@router.delete("/api/projects/{project_id}")
+def delete_project(project_id:str,clerk_id=Depends(get_curr_user)):
+    try: #first verify if project exits
+        project_result=supabase.table("projects").select("*").eq("id",project_id).eq("clerk_id",clerk_id).execute()
+        if not project_result.data: #if this is empty then 
+            raise HTTPException(status_code=404, detail="Project not found")
+        
+        #if found, delete projects and all the realted table associated to it(like settings, project chats, documents,etc)
+        deleted_result=supabase.table("projects").delete().eq("id",project_id).eq("clerk_id",clerk_id).execute()
+
+        if not deleted_result.data: #if this is empty then  
+            raise HTTPException(status_code=500, detail="failed to delete project")
+
+        return{
+            "success":True,
+            "message":"Project deleted successfully"
+        }  
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete project: {str(e)}")
 
