@@ -42,9 +42,10 @@ async def get_all_posts():
         raise HTTPException(status_code=500,detail=str(e))
 
 
-from routers import users, projects
+from routers import users, projects,files
 app.include_router(users.router)
 app.include_router(projects.router)
+app.include_router(files.router)
 
 
 if __name__ == "__main__":
